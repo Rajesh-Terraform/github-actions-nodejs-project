@@ -1,0 +1,14 @@
+{
+  "name": "github-actions-nodejs-project",
+  "version": "1.0.0",
+  "description": "Node.js CI/CD project using GitHub Actions and Docker",
+  "main": "app.js",
+  "scripts": {
+    "start": "node app.js",
+    "test": "jest --runInBand"
+  },
+  "dependencies": {},
+  "devDependencies": {
+    "jest": "^30.2.0"
+  }
+}  

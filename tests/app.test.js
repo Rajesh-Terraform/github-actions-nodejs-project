@@ -2,11 +2,6 @@ const request = require('supertest');
 const server = require('../app');
 
 describe('Node.js Application Tests', () => {
-
-    afterAll(() => {
-        server.close();
-    });
-
     test('Application should return HTTP 200', async () => {
         const response = await request(server).get('/');
 

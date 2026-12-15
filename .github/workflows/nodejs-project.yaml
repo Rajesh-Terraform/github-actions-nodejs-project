@@ -64,4 +64,4 @@ jobs:
           docker tag nodejs-app:${IMAGE_TAG} ${DOCKERHUB_USERNAME}/nodejs-app:${IMAGE_TAG}
 
           docker push ${DOCKERHUB_USERNAME}/nodejs-app:latest
-          docker push ${DOCKERHUB_USERNAME}/nodejs-app:${IMAGE_TAG} 
+          docker push ${DOCKERHUB_USERNAME}/nodejs-app:${IMAGE_TAG}   

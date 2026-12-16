@@ -1,4 +1,3 @@
-
 name: Node.js Docker CI-CD
 
 on:
@@ -48,25 +47,29 @@ jobs:
 
           docker rm -f nodejs-test
 
-      - name: Validate Docker Hub Secrets
+      - name: Check Docker Hub credentials
         if: github.event_name == 'push'
+        id: dockerhub-credentials
         env:
-          DOCKER_USER: ${{ secrets.DOCKERHUB_USERNAME }}
-          DOCKER_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+          DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+          DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
         run: |
-          test -n "$DOCKER_USER" || exit 1
-          test -n "$DOCKER_TOKEN" || exit 1
-          echo "Docker Hub secrets are available"
+          if [[ -n "$DOCKERHUB_USERNAME" && -n "$DOCKERHUB_TOKEN" ]]; then
+            echo "available=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "available=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::Docker Hub publishing skipped. Configure DOCKERHUB_USERNAME and DOCKERHUB_TOKEN in repository Actions secrets."
+          fi
 
       - name: Login to Docker Hub
-        if: github.event_name == 'push'
+        if: github.event_name == 'push' && steps.dockerhub-credentials.outputs.available == 'true'
         uses: docker/login-action@v3
         with:
           username: ${{ secrets.DOCKERHUB_USERNAME }}
           password: ${{ secrets.DOCKERHUB_TOKEN }}
 
-      - name: Tag Docker Image
-        if: github.event_name == 'push'
+      - name: Push Docker Image
+        if: github.event_name == 'push' && steps.dockerhub-credentials.outputs.available == 'true'
         env:
           DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
           IMAGE_TAG: ${{ github.sha }}
@@ -74,11 +77,5 @@ jobs:
           docker tag nodejs-app:${IMAGE_TAG} ${DOCKERHUB_USERNAME}/nodejs-app:latest
           docker tag nodejs-app:${IMAGE_TAG} ${DOCKERHUB_USERNAME}/nodejs-app:${IMAGE_TAG}
 
-      - name: Push Docker Image
-        if: github.event_name == 'push'
-        env:
-          DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
-          IMAGE_TAG: ${{ github.sha }}
-        run: |
           docker push ${DOCKERHUB_USERNAME}/nodejs-app:latest
-          docker push ${DOCKERHUB_USERNAME}/nodejs-app:${IMAGE_TAG}
+          docker push ${DOCKERHUB_USERNAME}/nodejs-app:${IMAGE_TAG}  

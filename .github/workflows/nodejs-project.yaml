@@ -54,25 +54,25 @@ jobs:
           DOCKER_USER: ${{ secrets.DOCKERHUB_USERNAME }}
           DOCKER_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
         run: |
-          test -n "$DOCKER_USER" || (echo "Docker username missing" && exit 1)
-          test -n "$DOCKER_TOKEN" || (echo "Docker token missing" && exit 1)
+          test -n "$DOCKER_USER" || exit 1
+          test -n "$DOCKER_TOKEN" || exit 1
           echo "Docker Hub secrets are available"
 
       - name: Login to Docker Hub
         if: github.event_name == 'push'
+        uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - name: Tag Docker Image
+        if: github.event_name == 'push'
         env:
           DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
-          DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+          IMAGE_TAG: ${{ github.sha }}
         run: |
-          username="$(printf '%s' "$DOCKERHUB_USERNAME" | tr -d '\r\n' | sed 's/^[[:space:]]*//;s/[[:space:]]*$//')"
-          token="$(printf '%s' "$DOCKERHUB_TOKEN" | tr -d '\r\n' | sed 's/^[[:space:]]*//;s/[[:space:]]*$//')"
-
-          if [[ -z "$username" || -z "$token" ]]; then
-            echo "::error::Docker Hub username or token is empty after trimming whitespace."
-            exit 1
-          fi
-
-          printf '%s' "$token" | docker login --username "$username" --password-stdin
+          docker tag nodejs-app:${IMAGE_TAG} ${DOCKERHUB_USERNAME}/nodejs-app:latest
+          docker tag nodejs-app:${IMAGE_TAG} ${DOCKERHUB_USERNAME}/nodejs-app:${IMAGE_TAG}
 
       - name: Push Docker Image
         if: github.event_name == 'push'
@@ -80,10 +80,5 @@ jobs:
           DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
           IMAGE_TAG: ${{ github.sha }}
         run: |
-          DOCKERHUB_USERNAME="$(printf '%s' "$DOCKERHUB_USERNAME" | tr -d '\r\n' | sed 's/^[[:space:]]*//;s/[[:space:]]*$//')"
-
-          docker tag nodejs-app:${IMAGE_TAG} ${DOCKERHUB_USERNAME}/nodejs-app:latest
-          docker tag nodejs-app:${IMAGE_TAG} ${DOCKERHUB_USERNAME}/nodejs-app:${IMAGE_TAG}
-
           docker push ${DOCKERHUB_USERNAME}/nodejs-app:latest
           docker push ${DOCKERHUB_USERNAME}/nodejs-app:${IMAGE_TAG}
